@@ -22,19 +22,20 @@ export function isAsyncIterable<TValue>(
  */
 export function makeAsyncResource<T>(
   thing: T,
-  dispose: () => Promise<void>
+  dispose: () => Promise<void>,
 ): T & AsyncDisposable {
-  const it = thing as T & AsyncDisposable;
+  const it = thing as T & Partial<AsyncDisposable>;
 
   // eslint-disable-next-line no-restricted-syntax
-  if (it[Symbol.asyncDispose]) {
-    throw new Error('Symbol.asyncDispose already exists');
-  }
+  const existing = it[Symbol.asyncDispose];
 
   // eslint-disable-next-line no-restricted-syntax
-  it[Symbol.asyncDispose] = dispose;
+  it[Symbol.asyncDispose] = async () => {
+    await dispose();
+    await existing?.();
+  };
 
-  return it;
+  return it as T & AsyncDisposable;
 }
 
 export function iteratorResource<TYield, TReturn, TNext>(
